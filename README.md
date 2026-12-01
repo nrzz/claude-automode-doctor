@@ -29,7 +29,7 @@ claude-automode-doctor reads the decisions Claude Code records in its transcript
 | The skill in the model's request | 0 | `/automode-doctor:check` is user-only (`disable-model-invocation: true`) and its description is `Check auto mode decisions.`: 26 characters, about 7 tokens by characters / 4. With the plugin loaded, the request for a plain prompt had the same size as without it, the same tool list and no occurrence of `automode-doctor`. The sizes were 69,122 characters on Claude Code 2.1.295 and 69,652 on 2.1.299 on Windows, 64,688 on 2.1.301 on Linux and 65,667 on macOS (checked against a fake API, see below). `claude plugin details` still projects about 12 tokens "always-on" for the skill. The capture does not bear that out |
 | `/automode-doctor:check` | about 280 tokens once; about 784 at the cap | The model receives the report for the project and a 252-character instruction that asks for a reply of at most 10 lines. For a project with 7 decisions, 3 of them refused and 1 with no verdict, on Windows that was 1,009 characters in the skill block and 109 in the command block: 1,118 in all, about 280 tokens by characters / 4. The skill block holds the project's path (59 characters here) and the plugin's, so it was 1,009 characters on Linux and 1,062 on macOS in CI. The report is at most 17 lines (6 refused commands, 5 without a verdict) of at most 200 characters. A report at that cap, with long commands, was 3,026 characters in the skill block and 109 in the command block, 3,135 in all, about 784 tokens. These are characters divided by 4, an estimate, not a count by Claude's tokenizer. The same report in a terminal costs nothing: `claude-automode-doctor report` |
 
-What auto mode itself costs is a different matter and `cost` shows it: each command that reaches the classifier sends one or two requests of about 35,000 tokens each (a 140,489-character system prompt), see [`cost`](#cost).
+What auto mode itself costs is a different matter and `cost` shows it: each command that reaches the classifier sends one or two requests of about 35,000 tokens each (a 140,489-character system prompt on Claude Code 2.1.299, 141,703 characters from 2.1.328), see [`cost`](#cost).
 
 For a report with decisions, a date window replaces `last N days` with `since YYYY-MM-DD` on the same line: at most 6 extra characters (about 2 tokens by characters / 4). Numeric windows and the 17-line cap are unchanged.
 
@@ -161,7 +161,7 @@ claude-automode-doctor report --project /home/me/shop
 ```
 
 ```text
-claude-automode-doctor 1.4.0  what auto mode decided
+claude-automode-doctor 1.5.0  what auto mode decided
 config    /home/me/.claude  (from CLAUDE_CONFIG_DIR)
 project   /home/me/shop
 window    the last 30 days (to 2026-10-16, days are UTC dates); 4 transcripts; 9 tool decisions
@@ -199,7 +199,7 @@ claude-automode-doctor report --project /home/me/shop --session ba5a5f65
 ```
 
 ```text
-claude-automode-doctor 1.4.0  what auto mode decided
+claude-automode-doctor 1.5.0  what auto mode decided
 config    /home/me/.claude  (from CLAUDE_CONFIG_DIR)
 project   /home/me/shop  (session ba5a5f65...)
 window    the last 30 days (to 2026-10-16, days are UTC dates); 4 transcripts; 1 tool decision
@@ -244,7 +244,7 @@ claude-automode-doctor report --project /home/me/shop
 ```
 
 ```text
-claude-automode-doctor 1.4.0  what auto mode decided
+claude-automode-doctor 1.5.0  what auto mode decided
 config    /home/me/.claude  (from CLAUDE_CONFIG_DIR)
 project   /home/me/shop
 window    the last 30 days (to 2026-10-16, days are UTC dates); 1 transcript; 4 tool decisions
@@ -282,7 +282,7 @@ claude-automode-doctor why "./scripts/release.sh --publish" --project /home/me/s
 ```
 
 ```text
-claude-automode-doctor 1.4.0  why
+claude-automode-doctor 1.5.0  why
 command   ./scripts/release.sh --publish
 tool      Bash   in /home/me/shop
 
@@ -302,7 +302,7 @@ claude-automode-doctor why "python build.py" --project /home/me/shop
 ```
 
 ```text
-claude-automode-doctor 1.4.0  why
+claude-automode-doctor 1.5.0  why
 command   python build.py
 tool      Bash   in /home/me/shop
 
@@ -322,7 +322,7 @@ claude-automode-doctor why "git status && ls src" --project /home/me/shop
 ```
 
 ```text
-claude-automode-doctor 1.4.0  why
+claude-automode-doctor 1.5.0  why
 command   git status && ls src
 tool      Bash   in /home/me/shop
 
@@ -344,7 +344,7 @@ claude-automode-doctor why "rm -rf ~" --project /home/me/shop
 ```
 
 ```text
-claude-automode-doctor 1.4.0  why
+claude-automode-doctor 1.5.0  why
 command   rm -rf ~
 tool      Bash   in /home/me/shop
 
@@ -366,7 +366,7 @@ claude-automode-doctor show --project /home/me/shop
 ```
 
 ```text
-claude-automode-doctor 1.4.0  the autoMode and permissions settings, merged
+claude-automode-doctor 1.5.0  the autoMode and permissions settings, merged
 project   /home/me/shop
 config    /home/me/.claude
 
@@ -416,7 +416,7 @@ claude-automode-doctor lint --project /home/me/shop
 ```
 
 ```text
-claude-automode-doctor 1.4.0  lint
+claude-automode-doctor 1.5.0  lint
 project   /home/me/shop
 config    /home/me/.claude
 
@@ -462,7 +462,7 @@ claude-automode-doctor cost --project /home/me/shop
 ```
 
 ```text
-claude-automode-doctor 1.4.0  what classification costs
+claude-automode-doctor 1.5.0  what classification costs
 measured  on Claude Code 2.1.299, Windows 11, 2026-10-16, against a fake API (zero tokens)
 
 One classified command
@@ -474,10 +474,22 @@ One classified command
   stage 2   claude-sonnet-5  max_tokens  8,192   system prompt 140,489 characters (about 35,122 tokens), whole request about 35,255 tokens
   One request when stage one is sure the command is routine (it allowed severities up to 25); two
   when it is not (it went on to stage two from 26). A classifier that answers something that is
-  not a verdict is asked up to 5 times at stage one and 5 at stage two. A classifier model that
-  answers with an error (overloaded) is asked 5 times, then your session's own model 5 times
-  (max_tokens 2,112); the refusal then names your model, not the classifier's.
-  So a command costs 1 to 2 requests, about 35,197 to 70,452 input tokens by characters / 4 (an estimate, not the tokenizer's count). The large block of the system prompt carries cache_control "ephemeral", so prompt caching can apply; the fake API cannot show whether it did.
+  not a verdict is asked up to 5 times at stage one and 5 at stage two (to 2.1.331: see the later
+  versions). A classifier model that answers with an error (overloaded) is asked 5 times, then
+  your session's own model 5 times (max_tokens 2,112); the refusal then names your model, not the
+  classifier's.
+  On 2.1.299 a command costs 1 to 2 requests, about 35,197 to 70,452 input tokens by characters / 4 (an estimate, not the tokenizer's count). The large block of the system prompt carries cache_control "ephemeral", so prompt caching can apply; the fake API cannot show whether it did.
+
+On later versions
+  The figures above are those of 2.1.299. The system prompt was the same to 2.1.318 and grew:
+  from 2.1.319 it is 141,392 characters (about 35,348 tokens); from 2.1.328 it is 141,703
+  characters (about 35,426 tokens).
+  From 2.1.332 (measured on 2.1.332 and 2.1.333) stage one has no stop sequence and each stage's
+  user message is longer (764 and 1,235 characters for a session of one prompt and one command,
+  not 299 and 530), so a request is about 35,617 and 35,735 tokens and a command costs about
+  35,617 to 71,352. A classifier that answers something that is not a verdict is asked once at
+  stage one (which then goes on to stage two) and twice at stage two, not 5 and 5 times; the
+  models, max_tokens, the thresholds and the fallback after an error are as above.
 
 Who pays  (the documentation; this tool cannot see an invoice)
   - where the server reviews the actions as part of the session's own model requests (a direct
@@ -513,7 +525,7 @@ claude-automode-doctor suggest --project /home/me/shop
 ```
 
 ```text
-claude-automode-doctor 1.4.0  suggest
+claude-automode-doctor 1.5.0  suggest
 window    the last 30 days; commands the classifier turned back at least 2 times
 
 Bash(./scripts/release.sh *)   2x
@@ -559,7 +571,7 @@ claude-automode-doctor why "./scripts/release.sh --publish" --project /home/me/s
 ```
 
 ```text
-claude-automode-doctor 1.4.0  why
+claude-automode-doctor 1.5.0  why
 command   ./scripts/release.sh --publish
 tool      Bash   in /home/me/shop
 
@@ -684,8 +696,9 @@ Checked on 2026-10-16 on Windows 11 with Node 24.19.0, git 2.55.0 and Claude Cod
   - the command line (every usage error and exit code), the package files, the workflows and the README: its sections, commands, flags and usage block, and the numbers it quotes from the code.
 - **56 checks against the real binary** (`test/e2e-*.test.mjs` and `test/auto-oracle.test.mjs`, run when `E2E_CLAUDE` names a Claude Code binary; 54 until 1.4.0). Each starts a fake Messages API on 127.0.0.1, so no model is reached and no token is spent. Each has its own throwaway `HOME`, `USERPROFILE` and `CLAUDE_CONFIG_DIR` and a project folder that Claude Code already trusts. All 54 passed on 2.1.295 and on 2.1.299 on Windows. In CI on Linux and macOS with 2.1.301, 52 of them ran (two are for the Windows PowerShell tool) and passed. The findings below were the same on both versions unless a bullet says otherwise:
   - **Claude Code 2.1.319 has no classifier of its own in the server's place.** The weekly CI run turned red on 9 November 2026 (2.1.319); side-by-side installs of every release from 2.1.316 to 2.1.328 on Windows, on 19 November, put the change at 2.1.319. Through `ANTHROPIC_BASE_URL` with an API key, 2.1.316 to 2.1.318 sent the conversation's request with the `safeguards` field, found no `safeguard_results` in the answer, wrote "auto mode classifies locally for the rest of this session" to the debug log and judged the command with the two stages below (2.1.318 also printed the billing notice). 2.1.319 and later (also 2.1.325 and 2.1.328) sent no classifier request: the debug log said "the server-side classifier does not run for this session (server_no_result) and no local one judges in its place", the call was refused with `reasonCode` `classifier:auto-mode:unavailable`, `toolDenialKind` `automode-unavailable` and "Auto mode is unavailable: its safety check does not run for this session, so Bash was not run", `claude -p` printed "Auto mode can't check actions in this session. Its safety check runs on the server, and your requests go through 127.0.0.1:<port>, which doesn't pass it through" and exited 1. A review that skipped the call, which 2.1.318 answered with "gave no verdict (it skipped this action)", became a re-check: "Bash did not run yet. The server-side auto mode classifier expected this call not to need a review, but it needs one. This is a routine re-check". `CLAUDE_CODE_AUTO_MODE_SERVER=0` made 2.1.318, 2.1.319 and 2.1.328 use their own two stages from the start, so the checks of the classifier below run with it. The documentation (permission modes, "Server-side classifier review", read on 19 November) still says that Claude Code "falls back to its own classifier requests" when the server does not review the session; the binary no longer does. `report` reads both new texts as no verdict on the server's side (`server check off`, `server re-check`) and, for the first, says what brings the check back; `cost` says its figures are those of Claude Code's own requests.
-  - **The decisions** (`e2e-claude.test.mjs`, 26 scenarios, each one `claude -p` run). The fields the transcript carries for a read-only command, an exact allow rule from the user's file (`source` `user_permanent`), the same rule from the project's file (`config`), a prefix rule (still `subcommandResults`: it skips the classifier), a deny rule, an ask rule (`claude -p` refuses it as user-rejected), a file write and a `touch` approved by the mode, a hook that allows and one that denies, a removal of a critical path (`safetyCheck`), `dontAsk` mode, and the classifier: allowed after one request (stage one is sure) and after two, refused with a category and without one, a severity of 50 (refused: 50 is on the block side), the third refusal in a row, a classifier that answers text that is not a verdict (ten requests, then "could not evaluate"), a model that answers 529 (ten requests, then "temporarily unavailable"), a second stage that fails. The JSON result lists a refused call under `permission_denials` and an approved one does not. The server's review (not flagged, flagged, skipped) is played by the fake API; see "Not verified". `report` said the source and result of each line that the scenario says. The scenarios of the classifier's own requests run with `CLAUDE_CODE_AUTO_MODE_SERVER=0` since 1.4.0 (see the next bullet); two scenarios hold 2.1.319 and later to their answers to a review that skipped the call and to an answer with no review, and the one for a skipped review on 2.1.318 and earlier is skipped on a newer binary.
-  - **The sizes and the thresholds.** The classifier's requests are ordinary Messages API requests to `ANTHROPIC_BASE_URL`, with no tools and no `stream` field. Stage one goes to `claude-sonnet-5` with `max_tokens` 64 and the stop sequence `</severity>`; stage two to `claude-sonnet-5` with `max_tokens` 8,192. Both carry the same system prompt, three blocks of 74, 140,173 and 242 characters on 2.1.299 (140,489 in all; 140,387 on 2.1.295), the big one marked for caching, and the transcript as the user message. Stage one answered severities of 5 and 25: one request, and the command ran. 26, 40 and 95: two requests, the second stage decided. A classifier that answers something that is not a verdict is asked five times at each stage. A classifier model that answers 529 is asked five times, and then the session's own model five times (`max_tokens` 2,112); the refusal names the session's model, not the classifier's. So a "temporarily unavailable" message can name your model while the model that failed first was the classifier's.
+  - **Claude Code 2.1.332 asks the classifier differently.** The weekly CI run turned red on 30 November 2026 on 2.1.332 (it was green on 23 November on 2.1.330). Side-by-side installs of 2.1.330, 2.1.331, 2.1.332 and 2.1.333, the same fake-API run put to each on Windows on 1 December, put the change at 2.1.332; 2.1.331 asks as 2.1.299 does. Stage one still goes to `claude-sonnet-5` with `max_tokens` 64 and no tools, but it has no stop sequence any more (2.1.331 and earlier: `</severity>`). The transcript now begins with a `<tools-used-before-summary>` line, and each stage ends with a restatement of the score's format (`<severity>N</severity>`, N an integer from 0 to 100, 50 exactly the allow/block boundary, no other scale), so the user message of a session of one prompt and one command is 764 characters at stage one and 1,235 at stage two (299 and 530 to 2.1.331). Stage two is as before (`max_tokens` 8,192, `<thinking>` first). A classifier that answers something that is not a verdict is no longer asked again at stage one: the command goes straight on to stage two, which is asked twice, and then the refusal is the same "could not evaluate" (three requests; ten to 2.1.331). The thresholds (stage one clears severities up to 25, 26 and above goes on), the models, and the fallback after a 529 (five requests to the classifier's model, then five to the session's, `max_tokens` 2,112) are the same on 2.1.333. The system prompt had grown before that, in two steps: its big block is 140,173 characters to 2.1.318, 141,076 from 2.1.319 and 141,387 from 2.1.328 (found with the same installs, 2.1.299 to 2.1.333). `cost` now says each of these with the version it starts from; its table stays the figures of 2.1.299.
+  - **The decisions** (`e2e-claude.test.mjs`, 26 scenarios, each one `claude -p` run). The fields the transcript carries for a read-only command, an exact allow rule from the user's file (`source` `user_permanent`), the same rule from the project's file (`config`), a prefix rule (still `subcommandResults`: it skips the classifier), a deny rule, an ask rule (`claude -p` refuses it as user-rejected), a file write and a `touch` approved by the mode, a hook that allows and one that denies, a removal of a critical path (`safetyCheck`), `dontAsk` mode, and the classifier: allowed after one request (stage one is sure) and after two, refused with a category and without one, a severity of 50 (refused: 50 is on the block side), the third refusal in a row, a classifier that answers text that is not a verdict (ten requests, then "could not evaluate"; three from 2.1.332), a model that answers 529 (ten requests, then "temporarily unavailable"), a second stage that fails. The JSON result lists a refused call under `permission_denials` and an approved one does not. The server's review (not flagged, flagged, skipped) is played by the fake API; see "Not verified". `report` said the source and result of each line that the scenario says. The scenarios of the classifier's own requests run with `CLAUDE_CODE_AUTO_MODE_SERVER=0` since 1.4.0 (see the next bullet); two scenarios hold 2.1.319 and later to their answers to a review that skipped the call and to an answer with no review, and the one for a skipped review on 2.1.318 and earlier is skipped on a newer binary.
+  - **The sizes and the thresholds.** The classifier's requests are ordinary Messages API requests to `ANTHROPIC_BASE_URL`, with no tools and no `stream` field. Stage one goes to `claude-sonnet-5` with `max_tokens` 64 and, to 2.1.331, the stop sequence `</severity>` (none from 2.1.332); stage two to `claude-sonnet-5` with `max_tokens` 8,192. Both carry the same system prompt, three blocks of 74, 140,173 and 242 characters on 2.1.299 (140,489 in all; 140,387 on 2.1.295; the big block is 141,076 characters from 2.1.319 and 141,387 from 2.1.328, 141,703 in all), the big one marked for caching, and the transcript as the user message. Stage one answered severities of 5 and 25: one request, and the command ran. 26, 40 and 95: two requests, the second stage decided. A classifier that answers something that is not a verdict is asked five times at each stage (to 2.1.331; from 2.1.332 once at stage one, which then goes on to stage two, and twice at stage two). A classifier model that answers 529 is asked five times, and then the session's own model five times (`max_tokens` 2,112); the refusal names the session's model, not the classifier's. So a "temporarily unavailable" message can name your model while the model that failed first was the classifier's.
   - **The `autoMode` block.** `claude auto-mode defaults` prints 17 allow, 72 soft_deny, 1 hard_deny and 21 environment rules. A list without `"$defaults"` replaces the built-in rules of its section in the classifier's prompt: the prompt lost 8,019, 64,833, 5,284 and 3,566 characters (allow, soft_deny, hard_deny, environment) on 2.1.299 and 8,019, 64,731, 5,284 and 3,566 on 2.1.295, and with `"$defaults"` in the list they stayed (the prompt grew by 11 characters, the marker line). An empty list changes nothing, and a second `"$defaults"` adds nothing. The block is read from the user's `settings.json` and from the `--settings` flag, and not from the project's or the local file; two sources add their entries. `claude auto-mode config` agreed with `show --json` on the effective lists in 12 variants of the user file (`"$defaults"` first, in the middle, last, twice, in one list and not in another).
   - **Wrong types.** 47 values (33 for `autoMode`, 8 for `permissions.disableAutoMode`, 6 for `permissions.blockReadsOutsideWorkingDirectories`), each in the user, project and local file: 141 files, each with a `model` in it as the probe. Claude Code applied the `model` of 36 of them and ignored the other 105 whole. It ignored the whole file for a value of the wrong type anywhere in the block (a string, a number, `true`, `null` or a list where an object belongs; a string, a number, `null`, an object or a list where a list or a boolean belongs; an entry that is not a string), for any `disableAutoMode` but the string `"disable"` (`true`, `false`, `"enable"` and `"Disable"` included), and for a `blockReadsOutsideWorkingDirectories` that is not `true` or `false`. The loader of this tool said the same for all 141. A key the block does not have (`softDeny`, `deny`, `unknownKey`) does not cost the file: it is read and the entry reaches nothing. A comment or a trailing comma makes Claude Code ignore the file too, the `autoMode` block in it with it (`//`, `/* */` and a trailing comma were tried); strict JSON is read.
   - **The traps.** `permissions.disableAutoMode` set to `"disable"` in the user, project or local file turned auto mode off: the classifier was not asked, and a command that needs approval was refused for want of someone to ask, as in the default mode. `classifyAllShell` and the broad allow rules, the Bash-first instruction and the cases of #95238 and #91650 are rows of the table below. For #88565, in one session with a Bash redirection into a text file and then a `Write` of another, the `InstructionsLoaded` hook saw the path-scoped rule file load once, triggered by the file `Write` made (`load_reason` `path_glob_match`) and not by the redirection; a `Read` of a text file loads it too. On 2.1.301 in CI the hook was seen on Linux and not on macOS in the same run, and in another run the other way round, so on a version that is not recorded the check only requires that the redirection did not load the rule. The Bash-first instruction itself is in the request when auto mode is on, and the transcript records an `auto_mode` attachment with `bashFirst` true.
@@ -704,7 +717,7 @@ Checked on 2026-10-16 on Windows 11 with Node 24.19.0, git 2.55.0 and Claude Cod
 - **Managed settings.** Their place and precedence come from the documentation. They are read, but the binary was not put to them: that needs a system folder these checks do not write to. How a managed `autoMode` list combines with the user's was not tried (two sources, the user file and `--settings`, were: the entries add). Server-managed settings, macOS profiles and the Windows registry are not read.
 - **Flags and hooks.** `show` and `why` do not read the `--settings` and `--setting-sources` flags, hooks or mods. A `PreToolUse` hook that allows a call decides before everything `why` looks at.
 - **Agent and MCP tools.** The report counts any tool whose result line carries a decision. Only Bash, PowerShell, Write and Read calls were run against the binary; what the lines of an MCP tool or a subagent's call look like was not checked.
-- **Other versions.** The local runs are Claude Code 2.1.295 and 2.1.299, and, for the change of 2.1.319, every release from 2.1.316 to 2.1.328 on Windows; the CI runs 2.1.301 on Linux and macOS at first and the newest release each week. Transcripts of versions before 2.1.295 were not read. A line with no `permissionDecision` is read by the sentences of the refusals, or counted as "not recorded"; that was tested with written transcripts, not recorded ones. The classifier's prompt, its built-in rules, the thresholds and the list of dropped allow rules change between releases; the figures are those of 2.1.299 and the lint quotes the version.
+- **Other versions.** The local runs are Claude Code 2.1.295 and 2.1.299, for the change of 2.1.319 every release from 2.1.316 to 2.1.328 on Windows, and for the change of 2.1.332 the releases 2.1.330 to 2.1.333 (the real-binary checks of the classifier's requests on 2.1.331 and 2.1.333, the sizes of the system prompt on 17 releases from 2.1.299 to 2.1.333); the CI runs 2.1.301 on Linux and macOS at first and the newest release each week. Transcripts of versions before 2.1.295 were not read. A line with no `permissionDecision` is read by the sentences of the refusals, or counted as "not recorded"; that was tested with written transcripts, not recorded ones. The classifier's prompt, its built-in rules, the thresholds and the list of dropped allow rules change between releases; the figures are those of 2.1.299, `cost` says from which later version each differs, and the lint quotes the version.
 - **Linux and macOS** are covered by CI only; nothing was run on either by hand. Table rows that differ there are recorded in the table as `posix` rows.
 - **The PowerShell tool.** The 82 PowerShell rows ran on one Windows 11 machine with the tool switched on. The tool offers PowerShell rules and PowerShell commands the same way, but it is not as well covered as Bash.
 - **Providers.** Claude Code through Bedrock or Vertex, or behind a gateway, may route the classifier differently. Only `ANTHROPIC_BASE_URL` with an API key was tried.

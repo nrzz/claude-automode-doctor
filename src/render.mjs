@@ -296,7 +296,10 @@ export function renderCost(m, { color = false } = {}) {
   for (const l of wrap(m.perCommand.when, 96)) out.push(`  ${l}`);
   for (const s of m.stages) out.push(`  stage ${s.stage}   ${pad(s.model, 16)} max_tokens ${rpad(num(s.maxTokens), 6)}   system prompt ${num(s.systemChars)} characters (about ${num(s.systemTokens)} tokens), whole request about ${num(s.requestTokens)} tokens`);
   for (const l of wrap(m.perCommand.note, 96)) out.push(`  ${l}`);
-  out.push(`  So a command costs ${m.perCommand.requestsLow} to ${m.perCommand.requestsHigh} requests, about ${num(m.perCommand.tokensLow)} to ${num(m.perCommand.tokensHigh)} input tokens by characters / 4 (an estimate, not the tokenizer's count). ${m.prompt.cached}.`);
+  out.push(`  On 2.1.299 a command costs ${m.perCommand.requestsLow} to ${m.perCommand.requestsHigh} requests, about ${num(m.perCommand.tokensLow)} to ${num(m.perCommand.tokensHigh)} input tokens by characters / 4 (an estimate, not the tokenizer's count). ${m.prompt.cached}.`);
+  out.push("");
+  out.push(p.bold("On later versions"));
+  for (const t of m.later.text) for (const l of wrap(t, 94)) out.push(`  ${l}`);
   out.push("");
   out.push(p.bold("Who pays") + p.dim("  (the documentation; this tool cannot see an invoice)"));
   for (const s of m.billing.says) for (const [i, l] of wrap(s, 94).entries()) out.push(`  ${i === 0 ? "- " : "  "}${l}`);

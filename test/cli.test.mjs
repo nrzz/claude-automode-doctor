@@ -222,6 +222,11 @@ test("cost: the measured sizes, who pays, and what the transcripts show", async 
   assert.equal(j.transcripts.client, 1);
   assert.equal(j.stages[0].maxTokens, 64);
   assert.ok(j.perCommand.tokensHigh > j.perCommand.tokensLow);
+  // the figures of the newer versions: the prompt from 2.1.319 and 2.1.328, the requests and the attempts from 2.1.332
+  assert.match(r.out, /On later versions/);
+  assert.match(r.out, /from 2.1.319 it is 141,392 characters/);
+  assert.match(r.out, /From 2.1.332 .* stage one has no stop sequence/s);
+  assert.deepEqual([j.later.newest.from, j.later.newest.attempts.stageOne, j.later.newest.attempts.stageTwo, j.later.newest.systemChars], ["2.1.332", 1, 2, 141703]);
 });
 
 test("--since takes a date: report, cost and suggest say which window was asked for", async () => {

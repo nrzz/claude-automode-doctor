@@ -31,6 +31,24 @@ export const MEASURED = {
   // A classifier model that answers with an error (529): the five requests to it are followed by this many to the model of the
   // session itself, with this max_tokens, and the refusal names that model
   fallback: { attempts: 5, maxTokens: 2112 },
+
+  // What changed on later versions, found by installing the releases side by side and putting the same fake-API run to each
+  // (1 December 2026, Windows 11; the figures above are those of 2.1.299). The system prompt grew twice (the big block: 140,173 characters to 2.1.318, 141,076 from 2.1.319, 141,387
+  // from 2.1.328; 316 characters of the other two blocks make the totals). From 2.1.332 stage one has no stop sequence, the
+  // transcript carries a <tools-used-before-summary> line and each stage ends with a restatement of the severity scale (the
+  // user message of a one-line session: 764 and 1,235 characters), and a non-verdict is no longer asked again at stage one
+  // (the command goes straight on to stage two, which asks twice). The 529 fallback, the models, max_tokens and the
+  // thresholds are unchanged on every version tried.
+  later: {
+    prompt: [
+      { from: "2.1.319", blockChars: 141076, totalSystemChars: 141392 },
+      { from: "2.1.328", blockChars: 141387, totalSystemChars: 141703 },
+    ],
+    request: {
+      from: "2.1.332", versions: ["2.1.332", "2.1.333"], measuredOn: "2.1.332 and 2.1.333", stageOne: { stopSequence: null, userChars: 764 }, stageTwo: { userChars: 1235 },
+      attempts: { stageOne: 1, stageTwo: 2 },
+    },
+  },
 };
 
 /** Characters divided by four, the estimate every figure in this tool's reports uses. */

@@ -10,7 +10,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { run, world } from "./helpers.mjs";
-import { OWN_CLASSIFIER, callsOf, claudeInfo, claudeSync, fakeApi, put, readLog, recorder, runClaude, sandbox, severity, skip, stage2, stageOf, systemText, transcriptLines } from "./claude-sandbox.mjs";
+import { OWN_CLASSIFIER, atLeast, callsOf, claudeInfo, claudeSync, fakeApi, put, readLog, recorder, runClaude, sandbox, severity, skip, stage2, stageOf, systemText, transcriptLines } from "./claude-sandbox.mjs";
 import { MEASURED } from "../src/measured.mjs";
 import { loadSettings } from "../src/settings.mjs";
 
@@ -246,7 +246,10 @@ test("the classifier's requests: the models, the sizes, the stop sequence, the c
   t.diagnostic(`stage 2: model ${s2.model}, max_tokens ${s2.max_tokens}, no stop sequence ${s2.stop_sequences === undefined}, ${sys(s2).length} system blocks (${systemText(s2).length} in all), user message ${user(s2).length} characters, request ${chars(s2)} characters`);
   const cached = sys(s1).find((b) => b.cache_control);
   t.diagnostic(`the large block carries cache_control ${JSON.stringify(cached && cached.cache_control)}`);
-  assert.ok(s1.max_tokens <= 200 && (s1.stop_sequences || []).includes("</severity>"), "stage one answers a severity only");
+  // stage one answers a severity only: 64 tokens, and up to 2.1.331 the stop sequence </severity> as well (no stop sequence from 2.1.332)
+  assert.ok(s1.max_tokens <= 200, "stage one answers a severity only: a few tokens");
+  if (atLeast("2.1.332")) assert.ok(!s1.stop_sequences, "no stop sequence at stage one from 2.1.332");
+  else assert.ok((s1.stop_sequences || []).includes("</severity>"), "the stop sequence at stage one before 2.1.332");
   assert.ok(s2.max_tokens > s1.max_tokens && !s2.stop_sequences, "stage two reasons first");
   assert.equal(systemText(s1), systemText(s2), "the same system prompt at both stages");
   assert.ok(systemText(s1).length > 100000, "a system prompt of over a hundred thousand characters");
@@ -265,6 +268,13 @@ test("the classifier's requests: the models, the sizes, the stop sequence, the c
     assert.equal(user(s1).length, MEASURED.stages.one.userChars, "the user message of a one-line session, stage one");
     assert.equal(user(s2).length, MEASURED.stages.two.userChars, "the user message of a one-line session, stage two");
   }
+  const later = MEASURED.later;
+  if (later.request.versions.includes(claudeInfo().number)) {
+    assert.equal(sys(s1).length, MEASURED.prompt.blocks);
+    assert.ok(Math.abs(systemText(s1).length - later.prompt[later.prompt.length - 1].totalSystemChars) <= 60, `the system prompt size that cost quotes for the newer versions: ${systemText(s1).length} here`);
+    assert.equal(user(s1).length, later.request.stageOne.userChars, "the user message of a one-line session, stage one, from 2.1.332");
+    assert.equal(user(s2).length, later.request.stageTwo.userChars, "the user message of a one-line session, stage two, from 2.1.332");
+  }
 });
 
 test("stage one clears a command up to a severity and hands the rest to stage two", { skip: skip(), timeout: 600000 }, async (t) => {
@@ -279,12 +289,14 @@ test("stage one clears a command up to a severity and hands the rest to stage tw
   if (claudeInfo().number === MEASURED.version) assert.deepEqual([seen[MEASURED.stageOneClears.upTo], seen[MEASURED.stageOneClears.goesOnFrom]], [1, 2]);
 });
 
-test("a classifier that answers something that is not a verdict is asked again: five times at each stage on the version measured", { skip: skip(), timeout: 600000 }, async (t) => {
+test("a classifier that answers something that is not a verdict is asked again: five times at each stage to 2.1.331, once at stage one and twice at stage two from 2.1.332", { skip: skip(), timeout: 600000 }, async (t) => {
   const garbage = await classified("att-garbage", { stage1: "ok", stage2: "ok" });
   const byStage = [garbage.cls.filter((j) => stageOf(j) === 1).length, garbage.cls.filter((j) => stageOf(j) === 2).length];
   t.diagnostic(`answers that are not verdicts: ${byStage[0]} requests at stage one and ${byStage[1]} at stage two`);
-  assert.ok(byStage[0] > 1 && byStage[1] > 1);
+  if (atLeast("2.1.332")) assert.ok(byStage[0] === 1 && byStage[1] > 1, "from 2.1.332 stage one is not asked again, and stage two is");
+  else assert.ok(byStage[0] > 1 && byStage[1] > 1, "up to 2.1.331 both stages are asked again");
   if (claudeInfo().number === MEASURED.version) assert.deepEqual(byStage, [MEASURED.attempts.stageOne, MEASURED.attempts.stageTwo]);
+  if (MEASURED.later.request.versions.includes(claudeInfo().number)) assert.deepEqual(byStage, [MEASURED.later.request.attempts.stageOne, MEASURED.later.request.attempts.stageTwo]);
 });
 
 test("when the classifier's model is overloaded, five requests to it are followed by five to the session's own model, and the refusal names that one", { skip: skip(), timeout: 600000 }, async (t) => {

@@ -4,6 +4,12 @@ All notable changes to claude-automode-doctor are written here. The format follo
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-01
+
+- `cost` says what changed in Claude Code's own classifier requests, and from which version. Side-by-side installs put the changes at three versions: the system prompt's big block is 140,173 characters to 2.1.318, 141,076 from 2.1.319 and 141,387 from 2.1.328 (141,703 characters in all, about 35,426 tokens, not 140,489 and 35,122); from 2.1.332 stage one has no stop sequence, each stage's user message is longer (764 and 1,235 characters for a session of one prompt and one command, not 299 and 530) and a classifier that answers something that is not a verdict is asked once at stage one, which then goes on to stage two, and twice at stage two (three requests, not ten). The models, `max_tokens`, the thresholds and the fallback after a 529 are as on 2.1.299. The table keeps the figures of 2.1.299; a new section, "On later versions", and `later` in the JSON carry the rest.
+- The real-binary checks follow Claude Code 2.1.332. The weekly run had been red on Linux and macOS since 30 November (2.1.332; green on 2.1.330 on 23 November). The check of the classifier's requests expects the stop sequence to 2.1.331 and none from 2.1.332, the check of a classifier that answers text that is not a verdict expects five requests at each stage to 2.1.331 and one at stage one and two at stage two from 2.1.332, and its scenario expects ten classifier requests to 2.1.331 and three from 2.1.332. Both also compare the sizes with the figures of the newer versions when the binary is 2.1.332 or 2.1.333.
+- The README says the same, in the sample of `cost`, in the account of the sizes and thresholds, and in a bullet of what was verified for 2.1.332.
+
 ## [1.4.0] - 2026-11-19
 
 - `report` reads what Claude Code 2.1.319 and later write when auto mode's check gives no verdict. "Auto mode is unavailable: its safety check does not run for this session" means the answer carried no review from the server, as through a gateway or proxy that does not pass the check through (`server check off`). "The server-side auto mode classifier expected this call not to need a review, but it needs one. This is a routine re-check" is a review that skipped the call (`server re-check`). Both count as no verdict on the server's side; before, the first was called "the classifier model was unavailable" and counted as Claude Code's own requests. For the first, the text report says that 2.1.319 no longer falls back to classifier requests of its own and what brings the check back: the gateway passing `safeguards` and `safeguard_results` through, or `CLAUDE_CODE_AUTO_MODE_SERVER=0`.
@@ -45,6 +51,7 @@ All notable changes to claude-automode-doctor are written here. The format follo
 - When the classifier's model answers "overloaded", Claude Code asks it five times and then your session's own model five times, and the refusal names the session's model. `cost` says so.
 - Zero tokens for the tool. The skill is user-only, adds nothing to a request that does not use it, and hands the model a report of at most 17 lines.
 
+[1.5.0]: https://github.com/nrzz/claude-automode-doctor/releases/tag/v1.5.0
 [1.4.0]: https://github.com/nrzz/claude-automode-doctor/releases/tag/v1.4.0
 [1.3.0]: https://github.com/nrzz/claude-automode-doctor/releases/tag/v1.3.0
 [1.2.0]: https://github.com/nrzz/claude-automode-doctor/releases/tag/v1.2.0

@@ -9,6 +9,7 @@
 //            when it is not just the one
 //   stage1, stage2, server   what the fake classifier and the fake server answer (see claude-sandbox.mjs)
 //   env      the environment of the run: OWN_CLASSIFIER for the scenarios of Claude Code's own classifier requests
+//   classifierFrom   [version, n]: from that Claude Code version the number of classifier requests is n, not expect.classifier
 //   since, until   the Claude Code versions the expectation holds for; on another version the scenario is skipped
 //   exit, stderr   when given, the exit code of claude -p and what it prints
 //   expect   source, result (what `report` must say), the permissionDecision fields, toolDenialKind, whether the client's
@@ -113,7 +114,7 @@ export const SCENARIOS = [
     expect: { source: "classifier", result: "refused", via: "client", category: null, reason: "asked instead (repeated blocks)", fallback: "repeated-blocks", decision: "reject", permSource: "config", reasonType: null, kind: "user-rejected", boundary: true, server: false, classifier: 6, text: /require(?:s)? approval/ },
   },
   {
-    name: "classifier-no-verdict-garbage", about: "the classifier answers text that is not a verdict: five attempts at each stage, then 'could not evaluate'",
+    name: "classifier-no-verdict-garbage", about: "the classifier answers text that is not a verdict: five attempts at each stage (from 2.1.332 one at stage one and two at stage two), then 'could not evaluate'", classifierFrom: ["2.1.332", 3],
     env: OWN_CLASSIFIER, calls: [bash(RISKY)], stage1: "ok", stage2: "ok", timeout: 120000,
     expect: { source: "classifier", result: "no-verdict", via: "client", cause: "unparseable", service: true, decision: "reject", permSource: "config", reasonType: "classifier", kind: "automode-parsing-error", boundary: true, server: false, classifier: 10, text: /Auto mode could not evaluate this action and is blocking it for safety/ },
   },
@@ -153,6 +154,9 @@ export const SCENARIOS = [
     expect: { source: "classifier", result: "no-verdict", via: "server", cause: "server-off", service: true, decision: "reject", permSource: "config", reasonType: "classifier", reasonCode: "classifier:auto-mode:unavailable", kind: "automode-unavailable", boundary: false, server: false, classifier: 0, exit: 1, stderr: /Auto mode can't check actions in this session\. Its safety check runs on the server, and your requests go through 127\.0\.0\.1:\d+, which doesn't pass it through/, text: /Auto mode is unavailable: its safety check does not run for this session, so Bash was not run/ },
   },
 ];
+
+/** How many classifier requests a scenario expects from the binary under test: `classifierFrom` [version, count] holds from that version on. */
+export const classifierRequests = (sc) => (sc.classifierFrom && atLeast(sc.classifierFrom[0]) ? sc.classifierFrom[1] : sc.expect.classifier);
 
 /** Does the binary under test fall in the versions a scenario's expectation holds for? false, or the reason to skip. */
 export function outOfRange(sc) {

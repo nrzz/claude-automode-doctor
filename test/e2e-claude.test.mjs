@@ -16,7 +16,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { ROOT, run } from "./helpers.mjs";
 import { claudeInfo, claudeSync, fakeApi, put, runClaude, sandbox, severity, skip, stage2, systemText, textBlocks, userText } from "./claude-sandbox.mjs";
-import { SCENARIOS, finishScenario, outOfRange, runScenario } from "./scenarios.mjs";
+import { SCENARIOS, classifierRequests, finishScenario, outOfRange, runScenario } from "./scenarios.mjs";
 import { buildReport } from "../src/aggregate.mjs";
 import { MEASURED } from "../src/measured.mjs";
 
@@ -67,7 +67,7 @@ for (const sc of SCENARIOS) {
       const refused = e.decision === "reject";
       assert.equal(r.run.result.permission_denials.length, refused ? sc.denials || 1 : 0, "permission_denials");
       // the classifier requests the fake API saw
-      assert.equal(r.classifier.length, e.classifier, `classifier requests: ${r.classifier.length}`);
+      assert.equal(r.classifier.length, classifierRequests(sc), `classifier requests: ${r.classifier.length}`);
       // and what the tool says about the line it wrote
       const rep = buildReport({ configDir: r.sb.cfg, days: 3650 });
       assert.equal(rep.decisions.length, sc.calls.length);
