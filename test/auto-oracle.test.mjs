@@ -4,13 +4,14 @@
 // of them; the rest are listed as diagnostics, so a drift is seen in the CI log without every release turning the job red.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { claudeInfo, skip } from "./claude-sandbox.mjs";
+import { atLeast, claudeInfo, skip } from "./claude-sandbox.mjs";
 import { askAll } from "./auto-oracle.mjs";
 import { rows } from "./auto-table.mjs";
 
 const RECORDED = ["2.1.299", "2.1.295"];
 const wanted = (row, version) => {
   if (version === "2.1.295" && row.v295) return row.v295;
+  if (row.v333 && atLeast("2.1.333")) return row.v333;
   if (process.platform !== "win32" && row.posix) return row.posix;
   return row.expect;
 };

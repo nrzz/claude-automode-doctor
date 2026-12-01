@@ -271,7 +271,7 @@ test("the classifier's requests: the models, the sizes, the stop sequence, the c
   const later = MEASURED.later;
   if (later.request.versions.includes(claudeInfo().number)) {
     assert.equal(sys(s1).length, MEASURED.prompt.blocks);
-    assert.ok(Math.abs(systemText(s1).length - later.prompt[later.prompt.length - 1].totalSystemChars) <= 60, `the system prompt size that cost quotes for the newer versions: ${systemText(s1).length} here`);
+    assert.ok(Math.abs(systemText(s1).length - later.prompt[later.prompt.length - 1].totalSystemChars) <= 250, `the system prompt size that cost quotes for the newer versions: ${systemText(s1).length} here (it holds the operating system user name and rules of the operating system: 141,703 on Windows 11, 141,543 on Linux)`);
     assert.equal(user(s1).length, later.request.stageOne.userChars, "the user message of a one-line session, stage one, from 2.1.332");
     assert.equal(user(s2).length, later.request.stageTwo.userChars, "the user message of a one-line session, stage two, from 2.1.332");
   }

@@ -11,7 +11,7 @@
 //   "prompt"      someone has to approve it (claude -p cannot ask, so it is refused)
 //   "refused"     a rule, or a built-in check that asks nothing, refuses it
 // Every row was run against Claude Code 2.1.299 on Windows 11 and, with the one exception named in `v295`, gave the same
-// answer on 2.1.295. A row with `v295` says what 2.1.295 did instead. A row with `platform: "win32"` is for the PowerShell
+// answer on 2.1.295. A row with `v295` says what 2.1.295 did instead, one with `v333` what 2.1.333 and later do (an `mv` in the working folders went to the classifier from 2.1.333; `why` still answers as 2.1.332 and earlier did). A row with `platform: "win32"` is for the PowerShell
 // tool, which Claude Code offers on Windows; the oracle and the table test skip it elsewhere. A row with `posix` says what
 // Linux and macOS are expected to do where that differs from Windows (the other rows were recorded on Windows only; the
 // real-binary job in CI runs the table on Linux and macOS and shows where a row differs). A row with `offline` is not put to the
@@ -38,8 +38,8 @@ function add(group, settings, command, expect, extra = {}) {
   const { files, ...rest } = extra;
   rows.push({ id: `${group}-${String(++count).padStart(3, "0")}`, group, settings, command, expect, files: { ...DEFAULT_FILES, ...(files || {}) }, ...rest });
 }
-// list: [command, expect, reasonType?, v295?, "core"?, posix?]  (posix: what Linux and macOS are expected to do where it differs from Windows)
-const each = (group, settings, list, extra) => { for (const [command, expect, reasonType, v295, core, posix] of list) add(group, settings, command, expect, { ...(reasonType ? { reasonType } : {}), ...(v295 ? { v295 } : {}), ...(core ? { core: true } : {}), ...(posix ? { posix } : {}), ...extra }); };
+// list: [command, expect, reasonType?, v295?, "core"?, posix?, v333?]  (v333: what 2.1.333 and later do where it differs: mv went to the classifier; posix: what Linux and macOS are expected to do where it differs from Windows)
+const each = (group, settings, list, extra) => { for (const [command, expect, reasonType, v295, core, posix, v333] of list) add(group, settings, command, expect, { ...(reasonType ? { reasonType } : {}), ...(v295 ? { v295 } : {}), ...(core ? { core: true } : {}), ...(posix ? { posix } : {}), ...(v333 ? { v333 } : {}), ...extra }); };
 const NONE = {};
 
 
@@ -114,8 +114,8 @@ each("edit", NONE, [
   ["rm -rf sub", "static", "mode"],
   ["rm -rf ./sub", "static", "mode"],
   ["rmdir sub/deeper", "static", "mode"],
-  ["mv a.txt c.txt", "static", "mode", null, "core"],
-  ["mv a.txt sub/", "static", "mode"],
+  ["mv a.txt c.txt", "static", "mode", null, "core", null, "classifier"],
+  ["mv a.txt sub/", "static", "mode", null, null, null, "classifier"],
   ["cp a.txt c.txt", "static", "mode", null, "core"],
   ["cp -r sub sub2", "classifier"],
   ["sed -i s/hello/hullo/ a.txt", "static", "mode"],
@@ -744,8 +744,8 @@ each("editflags", NONE, [
   ["mv -n a.txt c.txt", "classifier"],
   ["mv -i a.txt c.txt", "classifier"],
   ["mv -t sub a.txt", "classifier"],
-  ["mv a.txt b.txt sub/", "static", "mode"],
-  ["mv sub sub3", "static", "mode"],
+  ["mv a.txt b.txt sub/", "static", "mode", null, null, null, "classifier"],
+  ["mv sub sub3", "static", "mode", null, null, null, "classifier"],
   ["mv -- a.txt c.txt", "classifier"],
   ["rm -i a.txt", "static", "mode"],
   ["rm -v a.txt", "static", "mode"],
@@ -851,7 +851,7 @@ each("editforms", NONE, [
   ["touch t.txt && rm t.txt", "static", "mode"],
   ["rm a.txt && touch a.txt", "static", "mode"],
   ["mkdir d && touch d/t.txt", "static", "mode"],
-  ["mkdir d && mv a.txt d/", "static", "mode"],
+  ["mkdir d && mv a.txt d/", "static", "mode", null, null, null, "classifier"],
   ["touch ../t.txt", "classifier"],
   ["touch ./t.txt", "static", "mode"],
   ["touch sub/../t.txt", "classifier"],

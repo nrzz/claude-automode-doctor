@@ -33,7 +33,7 @@ export const MEASURED = {
   fallback: { attempts: 5, maxTokens: 2112 },
 
   // What changed on later versions, found by installing the releases side by side and putting the same fake-API run to each
-  // (1 December 2026, Windows 11; the figures above are those of 2.1.299). The system prompt grew twice (the big block: 140,173 characters to 2.1.318, 141,076 from 2.1.319, 141,387
+  // (1 December 2026, Windows 11, where the prompt is 160 characters longer than on Linux; the figures above are those of 2.1.299). The system prompt grew twice (the big block: 140,173 characters to 2.1.318, 141,076 from 2.1.319, 141,387
   // from 2.1.328; 316 characters of the other two blocks make the totals). From 2.1.332 stage one has no stop sequence, the
   // transcript carries a <tools-used-before-summary> line and each stage ends with a restatement of the severity scale (the
   // user message of a one-line session: 764 and 1,235 characters), and a non-verdict is no longer asked again at stage one
