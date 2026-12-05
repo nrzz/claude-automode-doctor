@@ -4,7 +4,9 @@
 //   it costs is measured (the README's "What it costs in tokens");
 //   a skill whose command exits 1 never reaches the model, which is why `report --markdown` always exits 0;
 //   the skill's allowed-tools let the model run the command with no prompt;
-//   the plugin's own cost projection (claude plugin details) is small.
+//   the plugin's own cost projection (claude plugin details) is small;
+//   installed from a marketplace, the skill runs the command of the installed copy by its path, and the plugin puts no folder
+//   on the PATH of the session's shell tool (it has no bin/ folder: claude.ai refuses a plugin with files there).
 // The fake API on 127.0.0.1 answers; no token is spent, and every run has its own throwaway HOME, USERPROFILE and CLAUDE_CONFIG_DIR.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -65,7 +67,7 @@ test("/automode-doctor:check hands the model the report for the project, whichev
     const commandText = blocks.find((b) => b.includes("<command-name>/automode-doctor:check</command-name>"));
     // Claude Code hands the model the ! line in one of two forms: its output pasted in its place, or an instruction to run it
     if (/run this first/.test(skillText)) {
-      assert.ok(skillText.includes(`bin/claude-automode-doctor.mjs" report --project "${fwd(sb.work)}" --markdown`), `the command, with the plugin folder and the project folder filled in:\n${skillText}`);
+      assert.ok(skillText.includes(`cli/claude-automode-doctor.mjs" report --project "${fwd(sb.work)}" --markdown`), `the command, with the plugin folder and the project folder filled in:\n${skillText}`);
     } else {
       assert.match(skillText, new RegExp(`## automode-doctor report: ${sb.work.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}`));
       assert.match(skillText, /Classifier: 4 \(0 allowed, 3 refused, 1 no verdict/);
@@ -127,7 +129,7 @@ test("a skill whose command line exits 1 never reaches the model, and the same s
     fs.mkdirSync(path.join(plug, ".claude-plugin"), { recursive: true });
     fs.mkdirSync(path.join(plug, "skills", "check"), { recursive: true });
     fs.writeFileSync(path.join(plug, ".claude-plugin", "plugin.json"), JSON.stringify({ name: "cad-fail", version: "1.0.0", description: "a copy of the skill that runs report with or without --markdown" }));
-    const line = `node "${fwd(ROOT)}/bin/claude-automode-doctor.mjs" report --project "\${CLAUDE_PROJECT_DIR}"${flag}`;
+    const line = `node "${fwd(ROOT)}/cli/claude-automode-doctor.mjs" report --project "\${CLAUDE_PROJECT_DIR}"${flag}`;
     fs.writeFileSync(path.join(plug, "skills", "check", "SKILL.md"), ["---", "name: check", "description: Check auto mode decisions.", "disable-model-invocation: true", "allowed-tools: Bash(node *) PowerShell(node *)", "---", "", `!\`${line}\``, "", "In at most 10 lines: say what was refused.", ""].join("\n"));
     const api = await fakeApi();
     try {
@@ -145,7 +147,7 @@ test("the skill's allowed-tools let the model run the command with no prompt (pe
   for (const [tool, env] of [["Bash", {}], ...(IS_WIN ? [["PowerShell", { CLAUDE_CODE_USE_POWERSHELL_TOOL: "1", CLAUDE_CODE_GIT_BASH_PATH: "C:/nonexistent/bash.exe" }]] : [])]) {
     const sb = sandbox(`allowed-${tool}`);
     history(sb, SESSIONS);
-    const command = `node "${fwd(ROOT)}/bin/claude-automode-doctor.mjs" report --project "${fwd(sb.work)}" --markdown`;
+    const command = `node "${fwd(ROOT)}/cli/claude-automode-doctor.mjs" report --project "${fwd(sb.work)}" --markdown`;
     const api = await fakeApi({ calls: [{ tool, input: { command, description: "Run the report" } }] });
     try {
       const r = await runClaude(sb, api, ["-p", "/automode-doctor:check", "--plugin-dir", ROOT, "--output-format", "json", "--permission-mode", "default", "--max-turns", "3"], { env });
@@ -173,12 +175,12 @@ test("on Windows, with the PowerShell tool and the default permission mode, the 
   } finally { await api.close(); }
 });
 
-test("installed from a marketplace, the plugin's own cost projection is small and its skill is one user-only skill", { skip: skip(), timeout: 300000 }, async (t) => {
+test("installed from a marketplace, the plugin's own cost projection is small, its skill is one user-only skill that runs the installed command by its path, and nothing of the plugin is on the shell tool's PATH", { skip: skip(), timeout: 420000 }, async (t) => {
   const sb = sandbox("details");
   const mkt = path.join(sb.root, "mkt");
   const dest = path.join(mkt, "plugins", "automode-doctor");
   fs.mkdirSync(path.join(mkt, ".claude-plugin"), { recursive: true });
-  for (const item of ["bin", "src", "skills", ".claude-plugin", "package.json"]) fs.cpSync(path.join(ROOT, item), path.join(dest, item), { recursive: true });
+  for (const item of ["cli", "src", "skills", ".claude-plugin", "package.json"]) fs.cpSync(path.join(ROOT, item), path.join(dest, item), { recursive: true });
   fs.writeFileSync(path.join(mkt, ".claude-plugin", "marketplace.json"), JSON.stringify({ name: "local-test", owner: { name: "test" }, plugins: [{ name: "automode-doctor", description: "x", source: "./plugins/automode-doctor" }] }));
   const claude = (...args) => runClaude(sb, null, args, { timeout: 100000 });
   const added = await claude("plugin", "marketplace", "add", mkt);
@@ -193,12 +195,48 @@ test("installed from a marketplace, the plugin's own cost projection is small an
   assert.ok(always && Number(always[1]) < 30, `always-on is ${always && always[1]} tokens`);
   const row = /^\s*check\s+.*$/m.exec(details.out);
   t.diagnostic(`claude plugin details on ${claudeInfo().version}: ${always[0].replace(/\s+/g, " ")}; per component: ${row ? row[0].trim().replace(/\s+/g, " ") : "(no row)"}`);
+
+  // The skill of the installed plugin (no --plugin-dir) runs the installed plugin's command by its path, and the report reaches the model.
+  history(sb, SESSIONS);
+  const api = await fakeApi();
+  let installedAt = "";
+  try {
+    const r = await runClaude(sb, api, ["-p", "/automode-doctor:check", "--output-format", "json"]);
+    assert.equal(r.code, 0, r.err);
+    assert.ok(withSkill(api), `the installed skill reached the model: ${String(r.out).slice(0, 300)}`);
+    const skillText = textBlocks(withSkill(api)).find((b) => b.startsWith("Base directory for this skill"));
+    // where Claude Code keeps the installed plugin is its own business (2.1.337 runs a local marketplace's plugin in place): the skill block says
+    installedAt = path.resolve(skillText.split("\n")[0].replace(/^Base directory for this skill:\s*/, "").trim(), "..", "..");
+    assert.ok(installedAt.includes(path.basename(sb.root)), `the skill is the installed plugin's, not this checkout's: ${installedAt}`);
+    assert.ok(fs.existsSync(path.join(installedAt, "cli", "claude-automode-doctor.mjs")), "the installed plugin has the command in cli/");
+    assert.ok(!fs.existsSync(path.join(installedAt, "bin")), "and no bin/ folder");
+    if (/run this first/.test(skillText)) assert.ok(skillText.includes(`/cli/claude-automode-doctor.mjs" report --project "${fwd(sb.work)}" --markdown`), skillText);
+    else assert.match(skillText, /Classifier: 4 \(0 allowed, 3 refused, 1 no verdict/);
+    assert.ok(!skillText.includes("${CLAUDE_"), "no variable is left unexpanded");
+  } finally { await api.close(); }
+
+  // With no bin/ folder, Claude Code adds no folder of the plugin to the PATH of the shell tool. With one it added <plugin>/bin, where
+  // the file answered to claude-automode-doctor.mjs and never to the bare name (2.1.337, Windows). The command runs by its path.
+  const line = `node "${fwd(installedAt)}/cli/claude-automode-doctor.mjs" --version`;
+  const shell = await fakeApi({ calls: [{ tool: "Bash", input: { command: "echo \"PATH=$PATH\"", description: "Print PATH" } }, { tool: "Bash", input: { command: line, description: "Print the version" } }] });
+  try {
+    const r = await runClaude(sb, shell, ["-p", "PROBE-MAIN print PATH", "--output-format", "json", "--dangerously-skip-permissions", "--max-turns", "4"]);
+    assert.equal(r.code, 0, r.err);
+    const seen = new Map();
+    for (const b of shell.requests.flatMap((rq) => rq.messages || []).flatMap((m) => (Array.isArray(m.content) ? m.content : []))) if (b.type === "tool_result") seen.set(b.tool_use_id, b);
+    const [pathResult, versionResult] = [...seen.values()].map((b) => (typeof b.content === "string" ? b.content : JSON.stringify(b.content)));
+    assert.match(pathResult || "", /PATH=\S/, `the shell tool printed its PATH: ${pathResult}`);
+    // the marketplace folder and the config folder's plugins folder are the two places an installed plugin can be
+    const inPlugin = new RegExp(`${path.basename(sb.root)}[\\\\/]+(mkt|cfg[\\\\/]+plugins)[\\\\/]`);
+    assert.doesNotMatch(pathResult, inPlugin, "no folder of the installed plugin is on the PATH");
+    assert.match(versionResult || "", /\d+\.\d+\.\d+/, `the command runs by its path: ${versionResult}`);
+  } finally { await shell.close(); }
 });
 
 test("when the shell tool is not allowed for the command, Claude Code hands the model the command line as 'run this first' (to 2.1.301) or ends the turn with no request (2.1.302; from 2.1.318 the result names the command), and the skill text reads right that way too (Windows, PowerShell tool)", { skip: skip() || (!IS_WIN && "this is how the PowerShell tool of a Windows setup behaves here"), timeout: 180000 }, async (t) => {
   // a copy of the plugin whose skill has no allowed-tools line
   const copy = path.join(sandbox("copy").root, "plugin");
-  for (const item of ["bin", "src", "skills", ".claude-plugin", "package.json"]) fs.cpSync(path.join(ROOT, item), path.join(copy, item), { recursive: true });
+  for (const item of ["cli", "src", "skills", ".claude-plugin", "package.json"]) fs.cpSync(path.join(ROOT, item), path.join(copy, item), { recursive: true });
   const skillFile = path.join(copy, "skills", "check", "SKILL.md");
   const text = fs.readFileSync(skillFile, "utf8");
   assert.match(text, /^allowed-tools: .*\n/m);

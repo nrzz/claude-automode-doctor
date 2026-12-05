@@ -18,7 +18,7 @@ cd claude-automode-doctor
 npm test
 ```
 
-- `node bin/claude-automode-doctor.mjs why "git push" --project <a project>` says whether a command goes to the classifier, `report` what auto mode decided in your transcripts.
+- `node cli/claude-automode-doctor.mjs why "git push" --project <a project>` says whether a command goes to the classifier, `report` what auto mode decided in your transcripts.
 - `E2E_CLAUDE=claude node --test test/e2e-claude.test.mjs test/e2e-automode.test.mjs test/e2e-plugin.test.mjs test/e2e-suggest.test.mjs test/auto-oracle.test.mjs` also puts the tool's claims about Claude Code to the real binary (see below).
 - Point `CLAUDE_CONFIG_DIR`, `HOME` and `USERPROFILE` at a temporary folder whenever you run the tool, the tests or `claude` by hand; the tests do it for themselves. Your transcripts hold your commands: never copy one into a test, a fixture or an issue without reading it first.
 
@@ -26,7 +26,7 @@ npm test
 
 | Path | What it holds |
 | --- | --- |
-| `bin/claude-automode-doctor.mjs` | the CLI entry |
+| `cli/claude-automode-doctor.mjs` | the CLI entry (not in `bin/`: claude.ai refuses a plugin with files in a `bin/` folder, and a test fails if one comes back) |
 | `src/cli.mjs` | the options, the help, the exit codes |
 | `src/commands.mjs`, `src/render.mjs` | the commands as plain objects; the text, markdown and JSON reports |
 | `src/transcripts.mjs`, `src/decisions.mjs`, `src/aggregate.mjs` | reading the tool decisions from the transcripts; who made each and what came out; counting them |
@@ -44,7 +44,7 @@ npm test
 
 ## House rules
 
-1. **No dependencies.** Node built-ins only, Node 18 or newer, ES modules (`.mjs`). A pull request that adds a package to `dependencies` will not be merged. Nothing in `src/` or `bin/` may start a process or open a network connection, and only `src/write.mjs` may write a file; a test fails otherwise.
+1. **No dependencies.** Node built-ins only, Node 18 or newer, ES modules (`.mjs`). A pull request that adds a package to `dependencies` will not be merged. Nothing in `src/` or `cli/` may start a process or open a network connection, and only `src/write.mjs` may write a file; a test fails otherwise.
 2. **Every change comes with a test**, and `npm test` passes. CI runs the suite on Windows, macOS and Linux with Node 20, 22 and 24, and on Linux with Node 18, and the real-binary checks on Linux and macOS; a change that only works on one of them is not done.
 3. **The binary is right.** `why` and the lint say what Claude Code does because the real binary was put to it. When `why` is wrong, add the command (and the settings) to `test/auto-table.mjs` with what Claude Code does with it, run `E2E_CLAUDE=... node --test test/auto-oracle.test.mjs`, fix the engine or the overlay in `src/why.mjs`, and say so in the README's "What was verified". Do not change a row to make a test pass without running it against the binary. A statement that rests only on the documentation or on an issue thread is marked as such in the lint and listed in "Not verified".
 4. **Token cost is a feature.** The tool runs outside Claude; the one skill is user-only and its report is capped. If your change puts anything new in front of Claude, say how many tokens in the pull request and update the README's "What it costs in tokens".

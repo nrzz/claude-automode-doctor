@@ -25,7 +25,7 @@ const walk = (dir, ext, out = []) => {
   }
   return out;
 };
-const sources = () => [...walk("src", ".mjs"), ...walk("bin", ".mjs")];
+const sources = () => [...walk("src", ".mjs"), ...walk("cli", ".mjs")];
 
 const pkg = json("package.json");
 const plugin = json(".claude-plugin/plugin.json");
@@ -36,11 +36,11 @@ test("package.json: name, version, bin, engines, no dependencies, tests run with
   assert.equal(pkg.type, "module");
   assert.equal(pkg.license, "MIT");
   assert.equal(pkg.private, undefined);
-  assert.deepEqual(pkg.bin, { "claude-automode-doctor": "bin/claude-automode-doctor.mjs" });
+  assert.deepEqual(pkg.bin, { "claude-automode-doctor": "cli/claude-automode-doctor.mjs" });
   assert.equal(pkg.engines.node, ">=18");
   for (const k of ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"]) assert.equal(pkg[k], undefined, k);
   assert.equal(pkg.scripts.test, "node --test");
-  assert.deepEqual(pkg.files, ["bin", "src", ".claude-plugin", "skills", "README.md", "LICENSE"]);
+  assert.deepEqual(pkg.files, ["cli", "src", ".claude-plugin", "skills", "README.md", "LICENSE"]);
   for (const f of pkg.files) assert.ok(exists(f), `${f} is listed and exists`);
   assert.match(pkg.description, /^What Claude Code's auto mode and its classifier decided/);
   assert.match(pkg.description, /Zero tokens\.$/);
@@ -87,6 +87,16 @@ test("the plugin manifest matches the package, with the six links the listing wa
   assert.ok(!exists("agents") && !exists("commands"));
 });
 
+test("the command is cli/claude-automode-doctor.mjs and there is no bin/ folder: claude.ai refuses a plugin with files in one", () => {
+  // `claude plugin validate` says so from Claude Code 2.1.336, and --strict fails on it (test/e2e-claude.test.mjs holds the real binary to a clean pass).
+  // npm takes the command's name from package.json's bin map, wherever the file is, so `npx` and a global install still give claude-automode-doctor.
+  assert.ok(!exists("bin"), "no bin/ folder");
+  assert.ok(exists("cli/claude-automode-doctor.mjs"));
+  assert.deepEqual(fs.readdirSync(path.join(ROOT, "cli")), ["claude-automode-doctor.mjs"]);
+  assert.ok(read("cli/claude-automode-doctor.mjs").startsWith("#!/usr/bin/env node\n"), "the line npm's command needs");
+  assert.match(read("cli/claude-automode-doctor.mjs"), /^import \{ main \} from "\.\.\/src\/cli\.mjs";$/m);
+});
+
 test("the icon is a real PNG, 1024 by 1024, as the other plugins' are", () => {
   const png = fs.readFileSync(path.join(ROOT, ".claude-plugin", "icon.png"));
   assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", "the PNG signature");
@@ -111,7 +121,7 @@ test("one skill, /automode-doctor:check: user-only, a description of four words,
   const allowed = /^allowed-tools: (.+)$/m.exec(front[1])[1];
   const rules = allowed.split(/\s(?=(?:Bash|PowerShell)\()/);
   assert.equal(rules.length, 4);
-  for (const rule of rules) assert.match(rule, /^(Bash|PowerShell)\(node "?\$\{CLAUDE_PLUGIN_ROOT\}\/bin\/claude-automode-doctor\.mjs"? \*\)$/, rule);
+  for (const rule of rules) assert.match(rule, /^(Bash|PowerShell)\(node "?\$\{CLAUDE_PLUGIN_ROOT\}\/cli\/claude-automode-doctor\.mjs"? \*\)$/, rule);
   assert.ok(rules.some((r) => r.startsWith("Bash(")) && rules.some((r) => r.startsWith("PowerShell(")), "for whichever shell tool Claude Code has");
   assert.doesNotMatch(allowed, /Bash\(\*\)|Edit|Write|WebFetch/, "nothing wider than the one command");
 });
@@ -119,7 +129,7 @@ test("one skill, /automode-doctor:check: user-only, a description of four words,
 test("the skill runs report --markdown for the project, once, and asks for at most 10 lines and no edit before the user agrees", () => {
   const text = read("skills/check/SKILL.md");
   const body = text.slice(/^---\n[\s\S]*?\n---\n/.exec(text)[0].length);
-  const commands = [...body.matchAll(/^!`node "\$\{CLAUDE_PLUGIN_ROOT\}\/bin\/claude-automode-doctor\.mjs" (.+)`$/gm)].map((m) => m[1]);
+  const commands = [...body.matchAll(/^!`node "\$\{CLAUDE_PLUGIN_ROOT\}\/cli\/claude-automode-doctor\.mjs" (.+)`$/gm)].map((m) => m[1]);
   assert.equal(commands.length, 1, "one command line, which Claude Code runs or hands to the model");
   const parsed = parseArgs(commands[0].replace(/"\$\{CLAUDE_PROJECT_DIR\}"/g, "dir").split(/\s+/));
   assert.equal(parsed.command, "report");
