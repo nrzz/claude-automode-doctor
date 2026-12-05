@@ -36,7 +36,7 @@ test("the binary: its version is recorded for the README", { skip: skip() }, (t)
 test("claude plugin validate accepts the plugin with no warning, also with --strict", { skip: skip(), timeout: 180000 }, async () => {
   const sb = sandbox("validate");
   // From 2.1.336 `validate` warns that claude.ai refuses a plugin with files in its bin/ folder, and --strict turns the warning into a
-  // failure. The plugin's command was bin/claude-automode-doctor.mjs to 1.5.0; it is cli/claude-automode-doctor.mjs now, so there is
+  // failure. The plugin's command was bin/claude-automode-doctor.mjs to 1.5.0; it is cli/claude-automode-doctor.mjs from 1.6.0, so there is
   // nothing to warn about: every version passes, plain and with --strict, and none prints a warning.
   for (const args of [["plugin", "validate", ROOT], ["plugin", "validate", ROOT, "--strict"], ["plugin", "validate", path.join(ROOT, ".claude-plugin", "plugin.json"), "--strict"]]) {
     const r = await runClaude(sb, null, args);

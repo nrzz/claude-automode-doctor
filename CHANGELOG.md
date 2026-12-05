@@ -4,7 +4,9 @@ All notable changes to claude-automode-doctor are written here. The format follo
 
 ## [Unreleased]
 
-- The plugin's command moved from `bin/claude-automode-doctor.mjs` to `cli/claude-automode-doctor.mjs`, and the plugin has no `bin/` folder any more ([#12](https://github.com/nrzz/claude-automode-doctor/issues/12)). From Claude Code 2.1.336 `claude plugin validate` warns that claude.ai refuses a plugin with files in its `bin/` folder, and `--strict` fails on that warning; on 2.1.337 both now pass and print no warning. The skill ran the command by its path before and still does (`node "${CLAUDE_PLUGIN_ROOT}/cli/claude-automode-doctor.mjs"`), and `package.json`'s `bin` map names the new file, so `npx -y github:nrzz/claude-automode-doctor` and an npm install give `claude-automode-doctor` as before.
+## [1.6.0] - 2026-12-05
+
+- The plugin's command moved from `bin/claude-automode-doctor.mjs` to `cli/claude-automode-doctor.mjs`, and the plugin has no `bin/` folder any more ([#12](https://github.com/nrzz/claude-automode-doctor/issues/12), [#13](https://github.com/nrzz/claude-automode-doctor/pull/13)). From Claude Code 2.1.336 `claude plugin validate` warns that claude.ai refuses a plugin with files in its `bin/` folder, and `--strict` fails on that warning; on 2.1.337 both now pass and print no warning. The skill ran the command by its path before and still does (`node "${CLAUDE_PLUGIN_ROOT}/cli/claude-automode-doctor.mjs"`), and `package.json`'s `bin` map names the new file, so `npx -y github:nrzz/claude-automode-doctor` and an npm install give `claude-automode-doctor` as before.
 - What changes for you: a line that names the old file (`node claude-automode-doctor/bin/claude-automode-doctor.mjs` from a clone, or a permission rule written for that path) must say `cli/`. Inside a session Claude Code no longer adds a folder of the plugin to the `PATH` of the shell tool. With `bin/` it added that folder, and the file there answered to `claude-automode-doctor.mjs`, never to the bare `claude-automode-doctor` (2.1.337 on Windows); nothing here documented that name.
 - The real-binary checks hold it: `validate` passes with no warning, plain and with `--strict`; installed from a local marketplace folder, the skill runs the installed plugin's command and the report reaches the model; no folder of the plugin is on the shell tool's `PATH`. A unit test fails if a `bin/` folder comes back. Whether claude.ai accepts the plugin now was not seen (the README's "Not verified" says so).
 - The README's test count is the runner's: 212 automated tests (219 with the 7 helper files), 156 passing on Windows and 155 on Linux and macOS without a binary.
@@ -58,6 +60,7 @@ All notable changes to claude-automode-doctor are written here. The format follo
 - When the classifier's model answers "overloaded", Claude Code asks it five times and then your session's own model five times, and the refusal names the session's model. `cost` says so.
 - Zero tokens for the tool. The skill is user-only, adds nothing to a request that does not use it, and hands the model a report of at most 17 lines.
 
+[1.6.0]: https://github.com/nrzz/claude-automode-doctor/releases/tag/v1.6.0
 [1.5.0]: https://github.com/nrzz/claude-automode-doctor/releases/tag/v1.5.0
 [1.4.0]: https://github.com/nrzz/claude-automode-doctor/releases/tag/v1.4.0
 [1.3.0]: https://github.com/nrzz/claude-automode-doctor/releases/tag/v1.3.0

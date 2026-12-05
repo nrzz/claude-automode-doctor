@@ -161,7 +161,7 @@ claude-automode-doctor report --project /home/me/shop
 ```
 
 ```text
-claude-automode-doctor 1.5.0  what auto mode decided
+claude-automode-doctor 1.6.0  what auto mode decided
 config    /home/me/.claude  (from CLAUDE_CONFIG_DIR)
 project   /home/me/shop
 window    the last 30 days (to 2026-10-16, days are UTC dates); 4 transcripts; 9 tool decisions
@@ -199,7 +199,7 @@ claude-automode-doctor report --project /home/me/shop --session ba5a5f65
 ```
 
 ```text
-claude-automode-doctor 1.5.0  what auto mode decided
+claude-automode-doctor 1.6.0  what auto mode decided
 config    /home/me/.claude  (from CLAUDE_CONFIG_DIR)
 project   /home/me/shop  (session ba5a5f65...)
 window    the last 30 days (to 2026-10-16, days are UTC dates); 4 transcripts; 1 tool decision
@@ -244,7 +244,7 @@ claude-automode-doctor report --project /home/me/shop
 ```
 
 ```text
-claude-automode-doctor 1.5.0  what auto mode decided
+claude-automode-doctor 1.6.0  what auto mode decided
 config    /home/me/.claude  (from CLAUDE_CONFIG_DIR)
 project   /home/me/shop
 window    the last 30 days (to 2026-10-16, days are UTC dates); 1 transcript; 4 tool decisions
@@ -282,7 +282,7 @@ claude-automode-doctor why "./scripts/release.sh --publish" --project /home/me/s
 ```
 
 ```text
-claude-automode-doctor 1.5.0  why
+claude-automode-doctor 1.6.0  why
 command   ./scripts/release.sh --publish
 tool      Bash   in /home/me/shop
 
@@ -302,7 +302,7 @@ claude-automode-doctor why "python build.py" --project /home/me/shop
 ```
 
 ```text
-claude-automode-doctor 1.5.0  why
+claude-automode-doctor 1.6.0  why
 command   python build.py
 tool      Bash   in /home/me/shop
 
@@ -322,7 +322,7 @@ claude-automode-doctor why "git status && ls src" --project /home/me/shop
 ```
 
 ```text
-claude-automode-doctor 1.5.0  why
+claude-automode-doctor 1.6.0  why
 command   git status && ls src
 tool      Bash   in /home/me/shop
 
@@ -344,7 +344,7 @@ claude-automode-doctor why "rm -rf ~" --project /home/me/shop
 ```
 
 ```text
-claude-automode-doctor 1.5.0  why
+claude-automode-doctor 1.6.0  why
 command   rm -rf ~
 tool      Bash   in /home/me/shop
 
@@ -366,7 +366,7 @@ claude-automode-doctor show --project /home/me/shop
 ```
 
 ```text
-claude-automode-doctor 1.5.0  the autoMode and permissions settings, merged
+claude-automode-doctor 1.6.0  the autoMode and permissions settings, merged
 project   /home/me/shop
 config    /home/me/.claude
 
@@ -416,7 +416,7 @@ claude-automode-doctor lint --project /home/me/shop
 ```
 
 ```text
-claude-automode-doctor 1.5.0  lint
+claude-automode-doctor 1.6.0  lint
 project   /home/me/shop
 config    /home/me/.claude
 
@@ -462,7 +462,7 @@ claude-automode-doctor cost --project /home/me/shop
 ```
 
 ```text
-claude-automode-doctor 1.5.0  what classification costs
+claude-automode-doctor 1.6.0  what classification costs
 measured  on Claude Code 2.1.299, Windows 11, 2026-10-16, against a fake API (zero tokens)
 
 One classified command
@@ -525,7 +525,7 @@ claude-automode-doctor suggest --project /home/me/shop
 ```
 
 ```text
-claude-automode-doctor 1.5.0  suggest
+claude-automode-doctor 1.6.0  suggest
 window    the last 30 days; commands the classifier turned back at least 2 times
 
 Bash(./scripts/release.sh *)   2x
@@ -571,7 +571,7 @@ claude-automode-doctor why "./scripts/release.sh --publish" --project /home/me/s
 ```
 
 ```text
-claude-automode-doctor 1.5.0  why
+claude-automode-doctor 1.6.0  why
 command   ./scripts/release.sh --publish
 tool      Bash   in /home/me/shop
 
@@ -707,7 +707,7 @@ Checked on 2026-10-16 on Windows 11 with Node 24.19.0, git 2.55.0 and Claude Cod
   - **The report on a real session** (`e2e-suggest.test.mjs`). A session of six calls (a read-only command, a `Write`, an allowed classifier call, two refused ones and an allow-rule one) was counted by source, the refused command was one entry with a count of two, and `why` agreed with what the binary did with each command.
   - **`suggest`.** Two sessions in which the second stage failed, so the check gave no verdict: `suggest` proposed `Bash(mytool *)`, `--dry-run` wrote nothing, `--write --user` added it after a backup, a third session ran the same command with no classifier request, and `restore` put the file back.
   - **A skill whose command fails.** The model never received a copy of the skill whose command is `report` without `--markdown`, on a project with a refused command (it exits 1): no request carried the skill's text. The same copy with `--markdown` reached the model.
-  - **The plugin** (`e2e-plugin.test.mjs`). `claude plugin validate` passes with no warning, also with `--strict`. From 2.1.336 `validate` warns that claude.ai refuses a plugin with files in its `bin/` folder, and `--strict`, which treats warnings as errors, then fails (found on 2.1.337 on 5 December 2026 with installs of 2.1.299, 2.1.319, 2.1.332 and 2.1.333 to 2.1.337). The plugin's command was `bin/claude-automode-doctor.mjs` to 1.5.0 and is `cli/claude-automode-doctor.mjs` now, so on 2.1.337 both pass and print no warning, and the real-binary check expects that of every version. With a `bin/` folder Claude Code put that folder on the `PATH` of the session's shell tool, where the file answered to `claude-automode-doctor.mjs` and not to `claude-automode-doctor` (2.1.337 on Windows, with the Bash tool and the PowerShell tool); without one no folder of the plugin is on that `PATH`, and the skill runs the command by its path, as it always did. Installed from a local marketplace folder, `/automode-doctor:check` ran the installed plugin's command and the report reached the model. With the plugin loaded, a plain prompt's request was the same size with and without it, and it had the same tool list. The word `automode-doctor` did not occur in it. The sizes were 69,122 characters on 2.1.295 and 69,652 on 2.1.299, 64,688 on 2.1.301 on Linux and 65,667 on macOS. `/automode-doctor:check` reached the model with the report for the project in it and the instruction after it, also when the classifier had refused something. The figures in "What it costs in tokens" are from that capture. The model could run the command from the skill's `allowed-tools` with no prompt in the default permission mode, with the Bash tool and, on Windows, the PowerShell tool. Claude Code runs the command line of a skill and pastes its output when the shell tool is allowed for it (what `allowed-tools` does here). Otherwise it hands the model `[run this first, exactly as written, ...]` with the command filled in. I saw both, and the skill's text reads right in both. `claude plugin details` for the installed plugin: `Always-on: ~12 tok`, `check < 20` always-on and about 90 when used.
+  - **The plugin** (`e2e-plugin.test.mjs`). `claude plugin validate` passes with no warning, also with `--strict`. From 2.1.336 `validate` warns that claude.ai refuses a plugin with files in its `bin/` folder, and `--strict`, which treats warnings as errors, then fails (found on 2.1.337 on 5 December 2026 with installs of 2.1.299, 2.1.319, 2.1.332 and 2.1.333 to 2.1.337). The plugin's command was `bin/claude-automode-doctor.mjs` to 1.5.0 and is `cli/claude-automode-doctor.mjs` from 1.6.0, so on 2.1.337 both pass and print no warning, and the real-binary check expects that of every version. With a `bin/` folder Claude Code put that folder on the `PATH` of the session's shell tool, where the file answered to `claude-automode-doctor.mjs` and not to `claude-automode-doctor` (2.1.337 on Windows, with the Bash tool and the PowerShell tool); without one no folder of the plugin is on that `PATH`, and the skill runs the command by its path, as it always did. Installed from a local marketplace folder, `/automode-doctor:check` ran the installed plugin's command and the report reached the model. With the plugin loaded, a plain prompt's request was the same size with and without it, and it had the same tool list. The word `automode-doctor` did not occur in it. The sizes were 69,122 characters on 2.1.295 and 69,652 on 2.1.299, 64,688 on 2.1.301 on Linux and 65,667 on macOS. `/automode-doctor:check` reached the model with the report for the project in it and the instruction after it, also when the classifier had refused something. The figures in "What it costs in tokens" are from that capture. The model could run the command from the skill's `allowed-tools` with no prompt in the default permission mode, with the Bash tool and, on Windows, the PowerShell tool. Claude Code runs the command line of a skill and pastes its output when the shell tool is allowed for it (what `allowed-tools` does here). Otherwise it hands the model `[run this first, exactly as written, ...]` with the command filled in. I saw both, and the skill's text reads right in both. `claude plugin details` for the installed plugin: `Always-on: ~12 tok`, `check < 20` always-on and about 90 when used.
 - **From GitHub.** `npx -y github:nrzz/claude-automode-doctor report` ran from the published repository (commit 4e3512e) with a throwaway npm cache and home folder, against a copy of the config folder of the example above. It took 11 seconds, printed the same report and exited 1, because the classifier had refused commands.
 
 ## Not verified
