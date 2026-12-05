@@ -256,8 +256,8 @@ test("the entry point runs in a child process, prints, and exits with the code",
   assert.equal(v.out.trim(), VERSION);
   assert.equal(runCli(["report", "--bogus"], { cwd: w.work, env: w.env }).code, 2);
   // a closed pipe is not an error
-  assert.ok(fs.existsSync(path.join(ROOT, "bin", "claude-automode-doctor.mjs")));
-  assert.equal(CLI, path.join(ROOT, "bin", "claude-automode-doctor.mjs"));
+  assert.ok(fs.existsSync(path.join(ROOT, "cli", "claude-automode-doctor.mjs")));
+  assert.equal(CLI, path.join(ROOT, "cli", "claude-automode-doctor.mjs"));
 });
 
 test("runCli refuses an environment that is not a throwaway world", () => {

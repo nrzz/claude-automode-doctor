@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { main } from "../src/cli.mjs";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-export const CLI = path.join(ROOT, "bin", "claude-automode-doctor.mjs");
+export const CLI = path.join(ROOT, "cli", "claude-automode-doctor.mjs");
 export const NOW = Date.parse("2026-10-16T12:00:00.000Z");
 
 const made = [];

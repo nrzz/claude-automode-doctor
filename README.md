@@ -49,7 +49,7 @@ Or from a clone:
 
 ```bash
 git clone https://github.com/nrzz/claude-automode-doctor
-node claude-automode-doctor/bin/claude-automode-doctor.mjs report --project .
+node claude-automode-doctor/cli/claude-automode-doctor.mjs report --project .
 ```
 
 **As a Claude Code plugin**, in Claude Code:
@@ -59,7 +59,7 @@ node claude-automode-doctor/bin/claude-automode-doctor.mjs report --project .
 /plugin install automode-doctor@claude-code-toolkit
 ```
 
-Then type `/automode-doctor:check`. It runs `report --markdown` for the current project and asks Claude to answer in at most 10 lines: what the classifier refused, which refusals were no verdict, and the one next step. It also asks Claude to edit nothing until you agree. To try the plugin from a clone before it is in the marketplace: `claude --plugin-dir ./claude-automode-doctor`.
+Then type `/automode-doctor:check`. It runs `report --markdown` for the current project and asks Claude to answer in at most 10 lines: what the classifier refused, which refusals were no verdict, and the one next step. It also asks Claude to edit nothing until you agree. To try the plugin from a clone before it is in the marketplace: `claude --plugin-dir ./claude-automode-doctor`. The plugin puts no command on the `PATH` of a session: the skill runs the command by its path inside the plugin's folder. In a terminal, use the `npx` line above.
 
 ## Use
 
@@ -161,7 +161,7 @@ claude-automode-doctor report --project /home/me/shop
 ```
 
 ```text
-claude-automode-doctor 1.5.0  what auto mode decided
+claude-automode-doctor 1.6.0  what auto mode decided
 config    /home/me/.claude  (from CLAUDE_CONFIG_DIR)
 project   /home/me/shop
 window    the last 30 days (to 2026-10-16, days are UTC dates); 4 transcripts; 9 tool decisions
@@ -199,7 +199,7 @@ claude-automode-doctor report --project /home/me/shop --session ba5a5f65
 ```
 
 ```text
-claude-automode-doctor 1.5.0  what auto mode decided
+claude-automode-doctor 1.6.0  what auto mode decided
 config    /home/me/.claude  (from CLAUDE_CONFIG_DIR)
 project   /home/me/shop  (session ba5a5f65...)
 window    the last 30 days (to 2026-10-16, days are UTC dates); 4 transcripts; 1 tool decision
@@ -244,7 +244,7 @@ claude-automode-doctor report --project /home/me/shop
 ```
 
 ```text
-claude-automode-doctor 1.5.0  what auto mode decided
+claude-automode-doctor 1.6.0  what auto mode decided
 config    /home/me/.claude  (from CLAUDE_CONFIG_DIR)
 project   /home/me/shop
 window    the last 30 days (to 2026-10-16, days are UTC dates); 1 transcript; 4 tool decisions
@@ -282,7 +282,7 @@ claude-automode-doctor why "./scripts/release.sh --publish" --project /home/me/s
 ```
 
 ```text
-claude-automode-doctor 1.5.0  why
+claude-automode-doctor 1.6.0  why
 command   ./scripts/release.sh --publish
 tool      Bash   in /home/me/shop
 
@@ -302,7 +302,7 @@ claude-automode-doctor why "python build.py" --project /home/me/shop
 ```
 
 ```text
-claude-automode-doctor 1.5.0  why
+claude-automode-doctor 1.6.0  why
 command   python build.py
 tool      Bash   in /home/me/shop
 
@@ -322,7 +322,7 @@ claude-automode-doctor why "git status && ls src" --project /home/me/shop
 ```
 
 ```text
-claude-automode-doctor 1.5.0  why
+claude-automode-doctor 1.6.0  why
 command   git status && ls src
 tool      Bash   in /home/me/shop
 
@@ -344,7 +344,7 @@ claude-automode-doctor why "rm -rf ~" --project /home/me/shop
 ```
 
 ```text
-claude-automode-doctor 1.5.0  why
+claude-automode-doctor 1.6.0  why
 command   rm -rf ~
 tool      Bash   in /home/me/shop
 
@@ -366,7 +366,7 @@ claude-automode-doctor show --project /home/me/shop
 ```
 
 ```text
-claude-automode-doctor 1.5.0  the autoMode and permissions settings, merged
+claude-automode-doctor 1.6.0  the autoMode and permissions settings, merged
 project   /home/me/shop
 config    /home/me/.claude
 
@@ -416,7 +416,7 @@ claude-automode-doctor lint --project /home/me/shop
 ```
 
 ```text
-claude-automode-doctor 1.5.0  lint
+claude-automode-doctor 1.6.0  lint
 project   /home/me/shop
 config    /home/me/.claude
 
@@ -462,7 +462,7 @@ claude-automode-doctor cost --project /home/me/shop
 ```
 
 ```text
-claude-automode-doctor 1.5.0  what classification costs
+claude-automode-doctor 1.6.0  what classification costs
 measured  on Claude Code 2.1.299, Windows 11, 2026-10-16, against a fake API (zero tokens)
 
 One classified command
@@ -525,7 +525,7 @@ claude-automode-doctor suggest --project /home/me/shop
 ```
 
 ```text
-claude-automode-doctor 1.5.0  suggest
+claude-automode-doctor 1.6.0  suggest
 window    the last 30 days; commands the classifier turned back at least 2 times
 
 Bash(./scripts/release.sh *)   2x
@@ -571,7 +571,7 @@ claude-automode-doctor why "./scripts/release.sh --publish" --project /home/me/s
 ```
 
 ```text
-claude-automode-doctor 1.5.0  why
+claude-automode-doctor 1.6.0  why
 command   ./scripts/release.sh --publish
 tool      Bash   in /home/me/shop
 
@@ -681,13 +681,13 @@ It writes only with `suggest --write` and `restore`, and only the file you named
 
 ### Privacy
 
-It reads transcripts and settings files on your machine and sends nothing anywhere. It never uses the network, starts no process, has no telemetry, no account and no cache. It writes only what is described above, on the two commands that write. A test fails if any file under `src/` or `bin/` imports anything but `node:fs`, `node:os` or `node:path`, opens a socket or starts a process, or if any file other than `src/write.mjs` calls a function that changes a file. A transcript holds your prompts, your commands and what they printed; the tool keeps only the tool's name, the command or path that was decided, the reason the classifier gave, the time and the session id. It never prints a prompt or the output of a command, and it never has the classifier's own prompt: Claude Code does not record that. A command can still contain a secret you typed into it, and `report` prints the commands that were refused, so read a report before you paste it into an issue. The plugin's skill runs the same program and puts its report in front of Claude when you invoke it: counts, the commands that were refused or had no verdict (cut at 200 characters), and the project's path.
+It reads transcripts and settings files on your machine and sends nothing anywhere. It never uses the network, starts no process, has no telemetry, no account and no cache. It writes only what is described above, on the two commands that write. A test fails if any file under `src/` or `cli/` imports anything but `node:fs`, `node:os` or `node:path`, opens a socket or starts a process, or if any file other than `src/write.mjs` calls a function that changes a file. A transcript holds your prompts, your commands and what they printed; the tool keeps only the tool's name, the command or path that was decided, the reason the classifier gave, the time and the session id. It never prints a prompt or the output of a command, and it never has the classifier's own prompt: Claude Code does not record that. A command can still contain a secret you typed into it, and `report` prints the commands that were refused, so read a report before you paste it into an issue. The plugin's skill runs the same program and puts its report in front of Claude when you invoke it: counts, the commands that were refused or had no verdict (cut at 200 characters), and the project's path.
 
 ## What was verified, and how
 
 Checked on 2026-10-16 on Windows 11 with Node 24.19.0, git 2.55.0 and Claude Code 2.1.295 and 2.1.299 (every real-binary check passed on both). CI runs the unit tests on Linux, macOS and Windows with Node 20, 22 and 24 and on Linux with Node 18. It runs the real-binary checks on Linux and macOS against the npm release of Claude Code (2.1.301). All 12 jobs (10 of the unit tests, 2 of the real-binary checks) were green for the first time on commit 4e3512e, on 2026-10-16. The badges at the top show the latest runs.
 
-- **211 automated tests** (`npm test`, Node's own runner, no dependencies, about 7 seconds). `node --test` also reports each of the 7 helper files under `test/` as a passing test, on Node 20 and newer; those are not counted here. Without a Claude Code binary 155 pass on Windows and 154 on Linux and macOS, where one test of the PowerShell tool is skipped; the 56 real-binary checks below are skipped everywhere. The tests cover:
+- **212 automated tests** (`npm test`, Node's own runner, no dependencies, about 7 seconds). `node --test` also reports each of the 7 helper files under `test/` as a passing test, on Node 20 and newer; those are not counted here. Without a Claude Code binary 156 pass on Windows and 155 on Linux and macOS, where one test of the PowerShell tool is skipped; the 56 real-binary checks below are skipped everywhere. The tests cover:
   - the transcript reader and the classification of every shape the binary wrote (the 26 fixtures in `test/fixtures/`, recorded from the binary: 24 from 2.1.299 and the two of 2.1.319's new texts from 2.1.328), older transcripts, resumed sessions, lines that are not JSON, folders that only share a prefix;
   - the report: counts per source, per day and per session, the window, `--session`, the refused commands, the no-verdict causes, the asked-instead calls, the requested date or day count in the Markdown summary, the 17-line cap of the markdown form;
   - the settings loader (precedence, managed drop-ins, a file that is not JSON, wrong types, paths with spaces), `show` and the lint (every finding, with the numbers measured);
@@ -707,7 +707,7 @@ Checked on 2026-10-16 on Windows 11 with Node 24.19.0, git 2.55.0 and Claude Cod
   - **The report on a real session** (`e2e-suggest.test.mjs`). A session of six calls (a read-only command, a `Write`, an allowed classifier call, two refused ones and an allow-rule one) was counted by source, the refused command was one entry with a count of two, and `why` agreed with what the binary did with each command.
   - **`suggest`.** Two sessions in which the second stage failed, so the check gave no verdict: `suggest` proposed `Bash(mytool *)`, `--dry-run` wrote nothing, `--write --user` added it after a backup, a third session ran the same command with no classifier request, and `restore` put the file back.
   - **A skill whose command fails.** The model never received a copy of the skill whose command is `report` without `--markdown`, on a project with a refused command (it exits 1): no request carried the skill's text. The same copy with `--markdown` reached the model.
-  - **The plugin** (`e2e-plugin.test.mjs`). `claude plugin validate` and `--strict` pass (to 2.1.335; from 2.1.336 `validate` warns that claude.ai refuses a plugin with files in its `bin/` folder, which this plugin has, so it passes with warnings and `--strict`, which treats warnings as errors, fails; found on 2.1.337 on 5 December 2026 with installs of 2.1.299, 2.1.319, 2.1.332 and 2.1.333 to 2.1.337, and the real-binary check now holds both). With the plugin loaded, a plain prompt's request was the same size with and without it, and it had the same tool list. The word `automode-doctor` did not occur in it. The sizes were 69,122 characters on 2.1.295 and 69,652 on 2.1.299, 64,688 on 2.1.301 on Linux and 65,667 on macOS. `/automode-doctor:check` reached the model with the report for the project in it and the instruction after it, also when the classifier had refused something. The figures in "What it costs in tokens" are from that capture. The model could run the command from the skill's `allowed-tools` with no prompt in the default permission mode, with the Bash tool and, on Windows, the PowerShell tool. Claude Code runs the command line of a skill and pastes its output when the shell tool is allowed for it (what `allowed-tools` does here). Otherwise it hands the model `[run this first, exactly as written, ...]` with the command filled in. I saw both, and the skill's text reads right in both. `claude plugin details` for the installed plugin: `Always-on: ~12 tok`, `check < 20` always-on and about 90 when used.
+  - **The plugin** (`e2e-plugin.test.mjs`). `claude plugin validate` passes with no warning, also with `--strict`. From 2.1.336 `validate` warns that claude.ai refuses a plugin with files in its `bin/` folder, and `--strict`, which treats warnings as errors, then fails (found on 2.1.337 on 5 December 2026 with installs of 2.1.299, 2.1.319, 2.1.332 and 2.1.333 to 2.1.337). The plugin's command was `bin/claude-automode-doctor.mjs` to 1.5.0 and is `cli/claude-automode-doctor.mjs` from 1.6.0, so on 2.1.337 both pass and print no warning, and the real-binary check expects that of every version. With a `bin/` folder Claude Code put that folder on the `PATH` of the session's shell tool, where the file answered to `claude-automode-doctor.mjs` and not to `claude-automode-doctor` (2.1.337 on Windows, with the Bash tool and the PowerShell tool); without one no folder of the plugin is on that `PATH`, and the skill runs the command by its path, as it always did. Installed from a local marketplace folder, `/automode-doctor:check` ran the installed plugin's command and the report reached the model. With the plugin loaded, a plain prompt's request was the same size with and without it, and it had the same tool list. The word `automode-doctor` did not occur in it. The sizes were 69,122 characters on 2.1.295 and 69,652 on 2.1.299, 64,688 on 2.1.301 on Linux and 65,667 on macOS. `/automode-doctor:check` reached the model with the report for the project in it and the instruction after it, also when the classifier had refused something. The figures in "What it costs in tokens" are from that capture. The model could run the command from the skill's `allowed-tools` with no prompt in the default permission mode, with the Bash tool and, on Windows, the PowerShell tool. Claude Code runs the command line of a skill and pastes its output when the shell tool is allowed for it (what `allowed-tools` does here). Otherwise it hands the model `[run this first, exactly as written, ...]` with the command filled in. I saw both, and the skill's text reads right in both. `claude plugin details` for the installed plugin: `Always-on: ~12 tok`, `check < 20` always-on and about 90 when used.
 - **From GitHub.** `npx -y github:nrzz/claude-automode-doctor report` ran from the published repository (commit 4e3512e) with a throwaway npm cache and home folder, against a copy of the config folder of the example above. It took 11 seconds, printed the same report and exited 1, because the classifier had refused commands.
 
 ## Not verified
@@ -724,12 +724,13 @@ Checked on 2026-10-16 on Windows 11 with Node 24.19.0, git 2.55.0 and Claude Cod
 - **Providers.** Claude Code through Bedrock or Vertex, or behind a gateway, may route the classifier differently. Only `ANTHROPIC_BASE_URL` with an API key was tried.
 - **The skill with a model.** It was run through the real binary at zero tokens, as above; what Claude then says about the report was not checked.
 - **The marketplace line.** `/plugin install automode-doctor@claude-code-toolkit` has not been tried: the toolkit's marketplace lists the plugin only after the hub is updated. The plugin installs and validates from a local marketplace folder.
+- **claude.ai's own checks.** `claude plugin validate` says the checks it runs for the plugin directory are a subset of what the directory runs, which also has a safety scan and a policy review. Whether claude.ai accepts the plugin was not seen: that takes a submission.
 
 ## Files
 
 | Path | What it is |
 | --- | --- |
-| `bin/claude-automode-doctor.mjs` | The command |
+| `cli/claude-automode-doctor.mjs` | The command. It is not in a `bin/` folder, because claude.ai refuses a plugin with files in one; `package.json`'s `bin` map names it, so `npx` and an npm install give `claude-automode-doctor` |
 | `src/cli.mjs`, `src/commands.mjs` | The options, the help and the exit codes; the commands as plain objects |
 | `src/render.mjs` | The text, markdown and JSON reports |
 | `src/transcripts.mjs`, `src/decisions.mjs`, `src/aggregate.mjs` | Reading the tool decisions; who made each one and what came out; counting them |
