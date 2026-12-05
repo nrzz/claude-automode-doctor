@@ -15,7 +15,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { ROOT, run } from "./helpers.mjs";
-import { claudeInfo, claudeSync, fakeApi, put, runClaude, sandbox, severity, skip, stage2, systemText, textBlocks, userText } from "./claude-sandbox.mjs";
+import { atLeast, claudeInfo, claudeSync, fakeApi, put, runClaude, sandbox, severity, skip, stage2, systemText, textBlocks, userText } from "./claude-sandbox.mjs";
 import { SCENARIOS, classifierRequests, finishScenario, outOfRange, runScenario } from "./scenarios.mjs";
 import { buildReport } from "../src/aggregate.mjs";
 import { MEASURED } from "../src/measured.mjs";
@@ -37,6 +37,15 @@ test("claude plugin validate accepts the plugin, also with --strict", { skip: sk
   const sb = sandbox("validate");
   for (const args of [["plugin", "validate", ROOT], ["plugin", "validate", ROOT, "--strict"], ["plugin", "validate", path.join(ROOT, ".claude-plugin", "plugin.json"), "--strict"]]) {
     const r = await runClaude(sb, null, args);
+    if (args.includes("--strict") && atLeast("2.1.336")) {
+      // From 2.1.336 `validate` warns that claude.ai refuses a plugin with files in its bin/ folder (the plugin's command is bin/claude-automode-doctor.mjs),
+      // and --strict turns that one warning into a failure; without --strict it still passes ("Validation passed with warnings"). 2.1.335 and earlier: no warning.
+      assert.equal(r.code, 1, r.out + r.err);
+      assert.match(r.out, /Found 1 warning/);
+      assert.match(r.out, /claude\.ai refuses a plugin with files in its bin\/ folder/);
+      assert.match(r.out, /Validation failed \(--strict treats warnings as errors\)/);
+      continue;
+    }
     assert.equal(r.code, 0, r.out + r.err);
     assert.match(r.out, /Validation passed/);
   }
