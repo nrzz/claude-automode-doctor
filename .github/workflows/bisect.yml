@@ -1,0 +1,21 @@
+name: bisect
+on:
+  push:
+    branches: [bisect-xargs]
+jobs:
+  b:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        v: ["2.1.299", "2.1.301", "2.1.305", "2.1.308", "2.1.309", "2.1.314", "2.1.323", "2.1.324", "2.1.325", "2.1.326", "2.1.328", "2.1.337"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm install -g @anthropic-ai/claude-code@${{ matrix.v }}
+      - run: node test/_bisect.mjs "touch|^X=1|--version|xargs|mv "
+        env:
+          E2E_CLAUDE: claude
