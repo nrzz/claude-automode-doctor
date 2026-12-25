@@ -7,15 +7,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]
-        v: ["2.1.299", "2.1.301", "2.1.305", "2.1.308", "2.1.309", "2.1.314", "2.1.323", "2.1.324", "2.1.325", "2.1.326", "2.1.328", "2.1.337"]
+        os: [ubuntu-latest, macos-latest]
+        v: ["2.1.299", "2.1.358"]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: npm install -g @anthropic-ai/claude-code@${{ matrix.v }}
-      - run: node test/_bisect.mjs "touch|^X=1|--version|xargs|mv "
+      - run: node test/_bisect.mjs "."
+        env:
+          E2E_CLAUDE: claude
+      - run: node test/_adhoc.mjs
         env:
           E2E_CLAUDE: claude
