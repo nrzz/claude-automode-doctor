@@ -8,7 +8,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest]
-        v: ["2.1.299", "2.1.308", "2.1.337", "2.1.346", "2.1.347", "2.1.348", "2.1.349", "2.1.352", "2.1.358"]
+        v: ["2.1.308", "2.1.323", "2.1.325", "2.1.326", "2.1.346", "2.1.347", "2.1.358"]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -17,6 +17,6 @@ jobs:
         with:
           node-version: 22
       - run: npm install -g @anthropic-ai/claude-code@${{ matrix.v }}
-      - run: node test/_adhoc.mjs
+      - run: node test/_adhoc2.mjs all
         env:
           E2E_CLAUDE: claude
